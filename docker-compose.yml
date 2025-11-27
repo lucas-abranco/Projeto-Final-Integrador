@@ -1,0 +1,15 @@
+version: '3.8'
+services:
+  mysql_payments:
+    image: mysql:8.0
+    container_name: delivone_payments_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: projeto5_payments
+    ports:
+      - '3304:3306'
+    volumes:
+      - db_payments_data:/var/lib/mysql
+volumes:
+  db_payments_data:
