@@ -14,6 +14,7 @@ export function CartProvider({ children, isLoggedIn, setNotification }) {
   const [subtotal, setSubtotal] = useState('0.00');
   const [itemCount, setItemCount] = useState(0);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  
   // 1. ESTADO-CHAVE: Guarda o ID da loja do pedido atual
   const [storeId, setStoreId] = useState(localStorage.getItem('cartStoreId') || null);
   
@@ -89,8 +90,18 @@ export function CartProvider({ children, isLoggedIn, setNotification }) {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
         },
-        body: JSON.stringify({ productId: item.id, quantity: 1 }),
+        // --- MUDANÇA PRINCIPAL AQUI ---
+        // Enviamos o objeto completo para o ms-orders persistir
+        body: JSON.stringify({ 
+            id: item.id, 
+            name: item.name, 
+            price: item.price, 
+            storeId: item.storeId,
+            quantity: 1 
+        }),
+        // -----------------------------
       });
+      
       if (!response.ok) throw new Error('Falha ao adicionar item.');
       
       const data = await response.json();

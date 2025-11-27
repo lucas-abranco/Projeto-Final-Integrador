@@ -38,26 +38,28 @@ export function AuthProvider({ children }) {
   }, [token]);
 
   // Função para buscar o perfil do utilizador usando o token
-  const fetchUserProfile = async (authToken) => {
+ const fetchUserProfile = async (authToken) => {
     try {
-      const response = await fetch(`${API_URL}/auth/profile`, {
-        headers: {
-          'Authorization': `Bearer ${authToken}`,
-        },
+      // Verifica qual tipo de usuário está salvo para decidir a URL
+      const currentType = localStorage.getItem('userType');
+      const endpoint = currentType === 'driver' ? '/auth/driver/profile' : '/auth/profile';
+
+      const response = await fetch(`${API_URL}${endpoint}`, {
+        headers: { 'Authorization': `Bearer ${authToken}` },
       });
-      if (!response.ok) throw new Error('Falha ao buscar perfil. O token pode ter expirado.');
+      
+      if (!response.ok) throw new Error('Falha ao buscar perfil.');
       
       const profileData = await response.json();
       setUser(profileData);
       
-      // Lógica para diferenciar o tipo de utilizador (baseado na presença de 'vehicleType' no back-end)
-      const type = profileData.vehicleType ? 'driver' : 'client';
+      // Reforça o userType baseado no que veio do banco (se tiver role)
+      const type = profileData.role === 'driver' || profileData.vehicleType ? 'driver' : 'client';
       setUserType(type);
       localStorage.setItem('userType', type);
 
     } catch (error) {
       console.error(error.message);
-      // Se o token for inválido ou expirado, desloga o utilizador
       logout();
     }
   };
@@ -69,11 +71,12 @@ export function AuthProvider({ children }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     });
-
-    if (!response.ok) {
-      throw new Error('Credenciais de cliente inválidas.');
-    }
+    if (!response.ok) throw new Error('Credenciais inválidas.');
+    
     const data = await response.json();
+    // Salva o tipo ANTES de setar o token para o useEffect usar a URL certa
+    localStorage.setItem('userType', 'client'); 
+    setUserType('client');
     setToken(data.access_token);
   };
   
@@ -98,26 +101,13 @@ export function AuthProvider({ children }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     });
-
-    if (!response.ok) {
-      throw new Error('Credenciais de entregador inválidas.');
-    }
-    const data = await response.json();
-    setToken(data.access_token);
-  };
-  
-  const registerDriver = async (driverData) => {
-    const response = await fetch(`${API_URL}/auth/driver/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(driverData)
-    });
+    if (!response.ok) throw new Error('Credenciais de entregador inválidas.');
     
-    if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Falha no registo.');
-    }
-    return response.json();
+    const data = await response.json();
+    // Salva o tipo ANTES de setar o token
+    localStorage.setItem('userType', 'driver');
+    setUserType('driver');
+    setToken(data.access_token);
   };
   
   // --- FUNÇÃO DE ATUALIZAÇÃO DE PERFIL (Geral) ---
