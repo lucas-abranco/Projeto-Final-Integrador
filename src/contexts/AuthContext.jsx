@@ -74,9 +74,11 @@ export function AuthProvider({ children }) {
     if (!response.ok) throw new Error('Credenciais inválidas.');
     
     const data = await response.json();
-    // Salva o tipo ANTES de setar o token para o useEffect usar a URL certa
+    
     localStorage.setItem('userType', 'client'); 
     setUserType('client');
+    // CORREÇÃO: Atualize o status de login imediatamente
+    setIsLoggedIn(true); 
     setToken(data.access_token);
   };
   
@@ -104,9 +106,11 @@ export function AuthProvider({ children }) {
     if (!response.ok) throw new Error('Credenciais de entregador inválidas.');
     
     const data = await response.json();
-    // Salva o tipo ANTES de setar o token
+    
     localStorage.setItem('userType', 'driver');
     setUserType('driver');
+    // CORREÇÃO: Garante que o App saiba que estamos logados ANTES do redirecionamento
+    setIsLoggedIn(true); 
     setToken(data.access_token);
   };
   
