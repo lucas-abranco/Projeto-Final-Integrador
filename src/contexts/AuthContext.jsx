@@ -1,4 +1,3 @@
-// Caminho: src/contexts/AuthContext.jsx
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
 // Define a URL base da nossa API de back-end
@@ -77,7 +76,6 @@ export function AuthProvider({ children }) {
     
     localStorage.setItem('userType', 'client'); 
     setUserType('client');
-    // CORREÇÃO: Atualize o status de login imediatamente
     setIsLoggedIn(true); 
     setToken(data.access_token);
   };
@@ -109,10 +107,27 @@ export function AuthProvider({ children }) {
     
     localStorage.setItem('userType', 'driver');
     setUserType('driver');
-    // CORREÇÃO: Garante que o App saiba que estamos logados ANTES do redirecionamento
     setIsLoggedIn(true); 
     setToken(data.access_token);
   };
+
+  // --- CORREÇÃO: ADICIONADA A FUNÇÃO registerDriver AQUI ---
+  // Esta função faltava e causava o ReferenceError
+  const registerDriver = async (driverData) => {
+    // Endpoint baseado no seu drivers.controller.ts (@Controller('auth/driver') + @Post('register'))
+    const response = await fetch(`${API_URL}/auth/driver/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(driverData)
+    });
+    
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Falha no registo de entregador.');
+    }
+    return response.json();
+  };
+  // ---------------------------------------------------------
   
   // --- FUNÇÃO DE ATUALIZAÇÃO DE PERFIL (Geral) ---
   const updateProfile = async (profileData) => {
@@ -151,7 +166,7 @@ export function AuthProvider({ children }) {
     logout,
     register,
     loginDriver,
-    registerDriver,
+    registerDriver, // Agora esta variável existe e o erro sumirá!
     updateProfile,
   };
 

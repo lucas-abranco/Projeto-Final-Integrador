@@ -1,10 +1,11 @@
-// Caminho: src/components/RestaurantCard/RestaurantCard.jsx
 import { Link } from 'react-router-dom';
 import styles from './RestaurantCard.module.css';
 
 function RestaurantCard({ restaurant }) {
+  // Conversão de segurança para garantir que é um número
+  const deliveryFee = Number(restaurant.deliveryFee);
+
   return (
-    // O cartão inteiro é um link para a página do restaurante
     <Link to={`/restaurante/${restaurant.id}`} className={styles.cardLink}>
       <div className={styles.card}>
         <img src={restaurant.image} alt={restaurant.name} className={styles.cardImage} />
@@ -18,7 +19,8 @@ function RestaurantCard({ restaurant }) {
           <div className={styles.cardDelivery}>
             <span>{restaurant.deliveryTime}</span>
             <span>•</span>
-            <span>R$ {restaurant.deliveryFee.toFixed(2)}</span>
+            {/* CORREÇÃO: Usar a variável convertida deliveryFee */}
+            <span>R$ {isNaN(deliveryFee) ? '0.00' : deliveryFee.toFixed(2)}</span>
           </div>
         </div>
       </div>

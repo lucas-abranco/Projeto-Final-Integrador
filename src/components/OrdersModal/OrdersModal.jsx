@@ -1,38 +1,85 @@
 import React from 'react';
 import styles from './OrdersModal.module.css';
 
+// Função auxiliar para traduzir o status
+const translateStatus = (status) => {
+  const map = {
+    'OPEN': 'Aberto',
+    'PENDING': 'Pendente',
+    'IN_ROUTE': 'Em rota',
+    'DELIVERED': 'Entregue',
+    'CANCELED': 'Cancelado'
+  };
+  return map[status] || status;
+};
+
+// Função auxiliar para definir a cor do status
+const getStatusClass = (status) => {
+  if (['OPEN', 'PENDING'].includes(status)) return styles.pending;
+  if (status === 'IN_ROUTE') return styles.inProgress;
+  if (status === 'DELIVERED') return styles.delivered;
+  return '';
+};
+
 function OrderCard({ order }) {
+  const storeName = order.store?.name || order.restaurant || 'Loja Parceira';
+  const total = Number(order.total || order.finalTotal || 0).toFixed(2);
+  const items = order.items || [];
+
   return (
     <div className={styles.orderCard}>
       <div className={styles.cardHeader}>
-        <h4>{order.restaurant}</h4>
-        <span className={order.status === 'Em andamento' ? styles.inProgress : styles.delivered}>
-          {order.status}
+        <h4>{storeName}</h4>
+        <span className={`${getStatusClass(order.status)}`}>
+          {translateStatus(order.status)}
         </span>
       </div>
       <div className={styles.cardBody}>
-        {order.items.map((item, index) => (
-          <div key={index} className={styles.orderItem}>
-            <span>{item.name}</span>
-            <span>R$ {item.price}</span>
-          </div>
-        ))}
+        {items.length > 0 ? (
+          items.map((item, index) => (
+            <div key={index} className={styles.orderItem}>
+              
+              {/* --- INÍCIO DA ALTERAÇÃO PARA IMAGEM --- */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                {/* Verifica se existe imagem. Se sim, mostra. Se não, quadrado cinza. */}
+                {item.image ? (
+                  <img 
+                    src={item.image} 
+                    alt={item.name} 
+                    style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '4px' }} 
+                  />
+                ) : (
+                  <div style={{ width: '40px', height: '40px', background: '#eee', borderRadius: '4px' }}></div>
+                )}
+                
+                {/* Nome e Quantidade */}
+                <span>{item.quantity}x {item.name}</span>
+              </div>
+              {/* --- FIM DA ALTERAÇÃO --- */}
+
+              <span>R$ {item.price ? Number(item.price).toFixed(2) : '-'}</span>
+            </div>
+          ))
+        ) : (
+          <p className={styles.noItems}>Detalhes dos itens não disponíveis.</p>
+        )}
       </div>
       <div className={styles.cardFooter}>
-        <span>{order.date}</span>
-        <strong>Total: R$ {order.total}</strong>
+        <span>{order.date ? new Date(order.date).toLocaleDateString() : 'Data rec.'}</span>
+        <strong>Total: R$ {total}</strong>
       </div>
     </div>
   );
 }
 
-// Recebe a lista de 'orders' como uma propriedade
 function OrdersModal({ isOpen, onClose, orders }) {
   if (!isOpen) return null;
 
-  // Usa a lista de pedidos recebida do App.jsx
-  const currentOrders = orders.filter(o => o.status === 'Em andamento');
-  const pastOrders = orders.filter(o => o.status === 'Entregue');
+  const activeStatuses = ['OPEN', 'PENDING', 'IN_ROUTE', 'Em andamento', 'Aberto'];
+  const historyStatuses = ['DELIVERED', 'COMPLETED', 'CANCELED', 'Entregue', 'Finalizado'];
+
+  const currentOrders = orders.filter(o => activeStatuses.includes(o.status));
+  const pastOrders = orders.filter(o => historyStatuses.includes(o.status));
 
   return (
     <div className={styles.overlay} onClick={onClose}>
@@ -65,4 +112,3 @@ function OrdersModal({ isOpen, onClose, orders }) {
 }
 
 export default OrdersModal;
-
